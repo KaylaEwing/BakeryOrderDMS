@@ -1,7 +1,7 @@
 /*
  * Name:    Kayla Ewing
  * Course:  CEN 3024C - Software Development I
- * Date:    November 1, 2026 (Phase 3); updated November 13, 2026 (Phase 4); documented November 16, 2026 (Module 11)
+ * Date:    November 1, 2026 (Phase 3); updated November 13, 2026 (Phase 4); documented November 16, 2026 (Module 11); final fixes December 10, 2026 (Module 13)
  * Class:   BakeryOrderWindow
  *
  * Purpose: The graphical user interface (GUI) of the Bakery Order
@@ -73,6 +73,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -264,7 +265,7 @@ public class BakeryOrderWindow {
         root.add(buildStatusBar(), BorderLayout.SOUTH);
 
         frame.setContentPane(root);
-        frame.setMinimumSize(new Dimension(1150, 730));
+        frame.setMinimumSize(new Dimension(1150, 640));
         // Use 1360 x 820, or the whole screen if the screen is smaller than that.
         java.awt.Rectangle screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         frame.setSize(Math.min(1360, screen.width), Math.min(820, screen.height));
@@ -436,8 +437,7 @@ public class BakeryOrderWindow {
         pickedUpBox.setOpaque(false);
         pickedUpBox.setForeground(theme.getInk());
 
-        JPanel fields = new JPanel(new GridBagLayout());
-        fields.setOpaque(false);
+        JPanel fields = new FormFieldsPanel();
         int row = 0;
         row = addField(fields, row, "Order ID", idField, "1000\u20139999");
         row = addField(fields, row, "Customer name", nameField, "First and last");
@@ -454,7 +454,15 @@ public class BakeryOrderWindow {
         filler.gridy = row;
         filler.weighty = 1;
         fields.add(Box.createVerticalGlue(), filler);
-        cardPanel.add(fields, BorderLayout.CENTER);
+        // The fields sit in a scroll area. On a tall screen it never scrolls;
+        // on a short laptop screen it scrolls instead of squashing the boxes.
+        JScrollPane fieldScroll = new JScrollPane(fields,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        fieldScroll.setBorder(BorderFactory.createEmptyBorder());
+        fieldScroll.setOpaque(false);
+        fieldScroll.getViewport().setOpaque(false);
+        fieldScroll.getVerticalScrollBar().setUnitIncrement(16);
+        cardPanel.add(fieldScroll, BorderLayout.CENTER);
 
         // Buttons and a one-line message under the form
         JPanel bottom = new JPanel(new BorderLayout(0, 8));
@@ -1433,6 +1441,79 @@ public class BakeryOrderWindow {
     // ===============================================================
     // TABLE RENDERERS (how cells and headers are drawn)
     // ===============================================================
+
+    /**
+     * The panel that holds the form's labels and boxes. It always matches the
+     * width of the scroll area around it, so the boxes stretch to fit the card
+     * and only vertical scrolling is ever needed.
+     */
+    @SuppressWarnings("serial") // Swing panels are never saved to disk
+    private class FormFieldsPanel extends JPanel implements Scrollable {
+
+        /**
+         * Creates the transparent panel with a grid layout for labels and boxes.
+         */
+        FormFieldsPanel() {
+            super(new GridBagLayout());
+            setOpaque(false);
+        }
+
+        /**
+         * Gives the size the fields want when nothing limits them.
+         *
+         * @return the panel's preferred size
+         */
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        /**
+         * Sets how far one click on the scroll arrow moves.
+         *
+         * @param visible     the visible area
+         * @param orientation which way it scrolls
+         * @param direction   up or down
+         * @return 16 pixels
+         */
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        /**
+         * Sets how far one click in the scroll track moves.
+         *
+         * @param visible     the visible area
+         * @param orientation which way it scrolls
+         * @param direction   up or down
+         * @return the height of the visible area
+         */
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        /**
+         * Makes the panel exactly as wide as the scroll area.
+         *
+         * @return true
+         */
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        /**
+         * Lets the panel grow taller than the scroll area, so it can scroll.
+         *
+         * @return true only when the scroll area is taller than the fields need
+         */
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() > getPreferredSize().height;
+        }
+    }
 
     /**
      * Draws table cells: striped rows, pink selection, money aligned right,
